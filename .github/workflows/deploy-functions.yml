@@ -1,0 +1,39 @@
+name: Deploy Edge Functions
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "supabase/functions/**"
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 2
+
+            - uses: supabase/setup-cli@v1
+              with:
+                  version: latest
+
+            - name: Detect changed functions
+              id: changed
+              run: |
+                  CHANGED=$(git diff --name-only HEAD~1 HEAD -- supabase/functions/ \
+                    | grep -oP 'supabase/functions/\K[^/]+' \
+                    | sort -u \
+                    | tr '\n' ' ')
+                  echo "functions=$CHANGED" >> "$GITHUB_OUTPUT"
+
+            - name: Deploy changed functions
+              if: steps.changed.outputs.functions != ''
+              env:
+                  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+              run: |
+                  for fn in ${{ steps.changed.outputs.functions }}; do
+                    echo "Deploying $fn..."
+                    supabase functions deploy "$fn" --no-verify-jwt --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+                  done

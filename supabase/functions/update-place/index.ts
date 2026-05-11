@@ -105,7 +105,7 @@ serve(async (req) => {
 
         return new Response(JSON.stringify({
             success: true,
-            message: existingPlace ? "Update request submitted" : "New place submitted for review",
+            message: existingPlace ? "Update request submitted!" : "New place submitted for review!",
             status: "pending"
         }), { status: 200, headers: corsHeaders });
 
